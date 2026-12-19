@@ -128,6 +128,16 @@ O modelo logístico que tenta prever o avanço de cada país **não é confiáve
 
 ### Evolução ao longo do tempo (GIFs)
 
+![Fecundidade no mapa, 1950 a 2100](figures/fig_gif_tfr_map_1950_2100.gif)
+
+![Transição demográfica, 1950 a 2100](figures/fig_gif_transition_1950_2100.gif)
+
+![Países por grupo de transição, fecundidade e expectativa de vida](figures/fig_gif_countries_by_group_2_yearly.gif)
+
+![Distribuição da população e ranking dos países mais populosos](figures/fig_gif_population_distribution_2_yearly.gif)
+
+Todos os GIFs:
+
 - `fig_gif_population_growth_2_yearly.gif`: taxa de crescimento populacional de cada país, de 2 em 2 anos (1950–2100).
 - `fig_gif_population_distribution_2_yearly.gif`: mapa da população e ranking dos 15 países mais populosos, de 2 em 2 anos.
 - `fig_gif_countries_by_group_2_yearly.gif`: fecundidade e expectativa de vida de cada país, coloridos pelo grupo do consenso DTW.
