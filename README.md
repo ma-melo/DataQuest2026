@@ -1,9 +1,16 @@
 # DataQuest 2026 (ASA)
 
-Análise dos dados do **World Population Prospects 2024 (WPP2024)** da ONU para o
-ASA DataQuest 2026. A análise vai da exploração dos dados até a classificação dos países
-em grupos de transição demográfica, com testes estatísticos, análise de sobrevida e
-modelos de progressão entre grupos.
+Trabalho desenvolvido pela equipe Marmelo, formada por [Marcos Abílio](https://github.com/ma-melo), [Eliani Beloni](https://github.com/ElianiBeloni) e [Richard Viana](https://github.com/rick0110), para o **desafio ASA DataQuest 2026**, com base nos dados do
+**World Population Prospects 2024 (WPP2024)** da ONU. A análise vai da exploração dos
+dados até a classificação dos países em grupos de transição demográfica, com testes
+estatísticos, análise de sobrevida e modelos de progressão entre grupos.
+
+**Premiação:** Melhor visualização de dados (*Best Data Visualization*) na categoria de graduação do ASA DataQuest 2026 ([lista oficial de vencedores](https://american-statistical-association.github.io/CIRSDataQuest/winners.html#undergraduate)).
+
+## Apresentações
+
+- **Vídeo:** [https://youtu.be/xdoOeFcIQKE](https://youtu.be/xdoOeFcIQKE)
+- **Slides (Canva):** [https://canva.link/fllybur191hqaav](https://canva.link/fllybur191hqaav)
 
 ## Estrutura
 
@@ -13,7 +20,6 @@ data/
   processed/    dados derivados (clusters, parâmetros, riscos)
 src/
   dados.py      funções de carregamento dos dados
-  preparo.py    filtragem, padronização e matrizes para a clusterização
 scripts/
   copiar_dados.py   copia os dados do zip baixado para data/raw/
 notebooks/
