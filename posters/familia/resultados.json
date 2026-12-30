@@ -1,0 +1,293 @@
+{
+ "ja_abaixo_em_1950": [
+  "Austria",
+  "Holy See",
+  "Latvia",
+  "Luxembourg"
+ ],
+ "h1": {
+  "W": 6.0,
+  "p": 1.958806893827487e-40,
+  "caiu": 233,
+  "subiu": 3,
+  "mediana_1950": 5.813,
+  "mediana_2023": 1.9497,
+  "subiram": [
+   "Central African Republic",
+   "Chad",
+   "Democratic Republic of the Congo"
+  ]
+ },
+ "h2": {
+  "qui2": 229.04343312057188,
+  "p": 1.8359059940990397e-50,
+  "n": 233,
+  "chegadas": 220,
+  "projetadas": 89,
+  "grupos": {
+   "Advanced transition": {
+    "n": 33,
+    "metade_ate": 1973,
+    "tfr": 2.5719,
+    "lex": 66.3621,
+    "nao_chegam": 0
+   },
+   "Early transition": {
+    "n": 62,
+    "metade_ate": 1992,
+    "tfr": 4.85755,
+    "lex": 58.0404,
+    "nao_chegam": 0
+   },
+   "High fertility": {
+    "n": 138,
+    "metade_ate": 2044,
+    "tfr": 6.42865,
+    "lex": 41.115449999999996,
+    "nao_chegam": 13
+   }
+  }
+ },
+ "h2_so_observado": {
+  "qui2": 219.14702455697287,
+  "p": 2.5871895875423468e-48,
+  "chegadas": 131
+ },
+ "h2_outros_grupos": {
+  "k-means só com 1950": {
+   "metade_ate": [
+    1975,
+    2006,
+    2054
+   ],
+   "p": 9.543706578240737e-48
+  },
+  "terços da fecundidade de 1950": {
+   "metade_ate": [
+    1978,
+    2031,
+    2043
+   ],
+   "p": 2.4819688964006252e-27
+  }
+ },
+ "h3": {
+  "tfr": {
+   "hr": 0.5078435881176162,
+   "p": 1.0372409438765156e-09,
+   "ic": [
+    0.4085401102713713,
+    0.6312846731765516
+   ]
+  },
+  "lex": {
+   "hr": 1.7780957632803798,
+   "p": 1.2002467374221524e-08,
+   "ic": [
+    1.4588229269025141,
+    2.1672435256475184
+   ]
+  }
+ },
+ "h3_dp": {
+  "tfr": 1.583540910702104,
+  "lex": 11.61016411551636
+ },
+ "h3_schoenfeld_p": {
+  "lex": 0.7918225131904927,
+  "tfr": 2.6998446313325e-06
+ },
+ "h3_so_observado": {
+  "tfr": {
+   "hr": 0.39827723795696446,
+   "p": 6.861374999248978e-11,
+   "ic": [
+    0.30204066721942685,
+    0.5251768238195242
+   ]
+  },
+  "lex": {
+   "hr": 1.782834412049034,
+   "p": 4.3723701652357595e-05,
+   "ic": [
+    1.351089640867192,
+    2.3525445275016077
+   ]
+  }
+ },
+ "h3_tfr_no_tempo": {
+  "1960": 0.092,
+  "1980": 0.303,
+  "2010": 0.639,
+  "2050": 1.109,
+  "2100": 1.718
+ },
+ "brasil": {
+  "ano": 2002,
+  "antes_no_grupo": 17,
+  "vizinhos": [
+   {
+    "id": 764,
+    "nome": "Thailand",
+    "ano": 1990
+   },
+   {
+    "id": 212,
+    "nome": "Dominica",
+    "ano": 2003
+   },
+   {
+    "id": 796,
+    "nome": "Turks and Caicos Islands",
+    "ano": 2006
+   },
+   {
+    "id": 784,
+    "nome": "United Arab Emirates",
+    "ano": 2006
+   },
+   {
+    "id": 170,
+    "nome": "Colombia",
+    "ano": 2009
+   },
+   {
+    "id": 792,
+    "nome": "Türkiye",
+    "ano": 2010
+   },
+   {
+    "id": 634,
+    "nome": "Qatar",
+    "ano": 2011
+   },
+   {
+    "id": 132,
+    "nome": "Cabo Verde",
+    "ano": 2013
+   },
+   {
+    "id": 222,
+    "nome": "El Salvador",
+    "ano": 2015
+   },
+   {
+    "id": 484,
+    "nome": "Mexico",
+    "ano": 2016
+   },
+   {
+    "id": 218,
+    "nome": "Ecuador",
+    "ano": 2019
+   },
+   {
+    "id": 604,
+    "nome": "Peru",
+    "ano": 2019
+   },
+   {
+    "id": 638,
+    "nome": "Réunion",
+    "ano": 2027
+   },
+   {
+    "id": 710,
+    "nome": "South Africa",
+    "ano": 2031
+   },
+   {
+    "id": 748,
+    "nome": "Eswatini",
+    "ano": 2049
+   },
+   {
+    "id": 72,
+    "nome": "Botswana",
+    "ano": 2049
+   },
+   {
+    "id": 426,
+    "nome": "Lesotho",
+    "ano": 2054
+   },
+   {
+    "id": 288,
+    "nome": "Ghana",
+    "ano": 2079
+   },
+   {
+    "id": 894,
+    "nome": "Zambia",
+    "ano": 2098
+   },
+   {
+    "id": 768,
+    "nome": "Togo",
+    "ano": null
+   }
+  ],
+  "sensibilidade": [
+   {
+    "medidas": 2,
+    "vizinhos": 10,
+    "antes": 1
+   },
+   {
+    "medidas": 2,
+    "vizinhos": 15,
+    "antes": 2
+   },
+   {
+    "medidas": 2,
+    "vizinhos": 20,
+    "antes": 2
+   },
+   {
+    "medidas": 2,
+    "vizinhos": 25,
+    "antes": 2
+   },
+   {
+    "medidas": 2,
+    "vizinhos": 30,
+    "antes": 4
+   },
+   {
+    "medidas": 2,
+    "vizinhos": 40,
+    "antes": 5
+   },
+   {
+    "medidas": 4,
+    "vizinhos": 10,
+    "antes": 0
+   },
+   {
+    "medidas": 4,
+    "vizinhos": 15,
+    "antes": 1
+   },
+   {
+    "medidas": 4,
+    "vizinhos": 20,
+    "antes": 1
+   },
+   {
+    "medidas": 4,
+    "vizinhos": 25,
+    "antes": 1
+   },
+   {
+    "medidas": 4,
+    "vizinhos": 30,
+    "antes": 2
+   },
+   {
+    "medidas": 4,
+    "vizinhos": 40,
+    "antes": 3
+   }
+  ]
+ }
+}
