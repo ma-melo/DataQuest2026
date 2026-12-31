@@ -1,49 +1,53 @@
 """Desenha o pôster "A família encolheu" (versão com fotos) em A1 vertical, em português e em inglês.
 
-Uso, na raiz do repositório: python3 posters/familia/gerar.py
-Dependencias: libcairo2; librsvg2-2; libpangocairo-1.0-0; libfontconfig1
+Uso, na raiz do repositório: python3 posters/familia/gerar.py        (só um idioma: gerar.py pt  ou  gerar.py en)
+Precisa de: Pillow (pip install pillow) e um navegador Edge, Chrome ou Chromium. Testado no Windows e no Linux (Colab).
+Se o navegador não for encontrado, informe o caminho dele na variável de ambiente NAVEGADOR.
+Os dados vêm das saídas salvas nos notebooks (ver posters/dados.py).
 Os textos estão em textos.py e os resultados dos testes em resultados.json (feito por conferir.py).
 Medidas: 1 unidade do desenho = 0,5 mm. Fonte mínima de 17 unidades = 24 pt. Margem lateral de 60 = 3 cm.
 """
 import base64
-import itertools
-import ctypes as c
 import html
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
+import time
 from collections import Counter
 from pathlib import Path
 from statistics import median
 
 AQUI = Path(__file__).absolute().parent
 sys.path[:0] = [str(AQUI), str(AQUI.parent)]
-fontconfig = c.CDLL('libfontconfig.so.1')
-fontconfig.FcConfigAppFontAddFile.argtypes = [c.c_void_p, c.c_char_p]
-for arquivo in sorted((AQUI / 'fontes').glob('*.ttf')):      # vale só para este processo
-    assert fontconfig.FcConfigAppFontAddFile(None, str(arquivo).encode()), arquivo
+from PIL import ImageFont
 import dados as d
 import mapa
-import render as R
 import textos
 
 W, H, M = 1188, 1682, 60
-FIM = 1634                                                     # último y com texto
-CD, LD = 744, W - 60 - 744                                     # coluna direita: início e largura
-CE, LE = M, 656                                                # coluna esquerda
-Y_FOTO, Y_FAIXA, Y_CTX, Y_RES, Y_FIM = 212, 448, 501, 728, 1427  # onde começa cada parte
+FIM = 1646                                                     # último y com texto
+CD, LD = 692, W - 60 - 692                                     # coluna direita: início e largura
+CE, LE = M, 604                                                # coluna esquerda
+Y_FOTO, Y_FAIXA, Y_CTX, Y_RES, Y_FIM = 207, 394, 447, 698, 1390  # onde começa cada parte
 CORPO, CAB = 'Barlow', 'Barlow Condensed'
 MENOR = .42                                                    # tamanho da última letra do título em relação à primeira
 MARINHO, AMARELO, TINTA, CINZA = '#10264D', '#FFC52E', '#14233F', '#51617D'
 FUNDO, CLARO, GRADE, SEM_DADO = '#E9F0F8', '#F1F4F8', '#D3DCE8', '#D3D8DF'
 GRUPOS = ['Advanced transition', 'Early transition', 'High fertility']
 COR = ['#0E3D7E', '#3F8FD6', '#D9622B']                       # quem chegou cedo em azul, quem chega tarde em laranja
-FAIXAS = [(1974, '#0E3D7E'), (1999, '#3F8FD6'), (2023, '#A6CDEE'), (2050, '#FBCFA0'), (2100, '#EC8F45'), (9999, '#9A3A10')]
+FAIXAS = [(1999, '#0B5D4E'), (2023, '#4FAF97'), (2100, '#C4E5DB'), (9999, '#C2477F')]    # chegada: verde; não chega: magenta
+PROJ = '#7685A0'                                                # palavra "projeção", mais clara que as notas
+VERDE_BR = '#00803C'
 BRASIL = 76
 
 grupo = {r['LocID']: r['nome'] for r in d.initial}
 res = json.loads((AQUI / 'resultados.json').read_text(encoding='utf-8'))
 geo = mapa.carregar(AQUI / 'mundo-110m.json')
+serie = {}
 serie = {}
 for r in max(d.datasets(2, 22), key=len):                      # caderno 02: fecundidade ano a ano, 1950 a 2100
     serie.setdefault(r['LocID'], {})[r['Time']] = r['TFR']
@@ -66,14 +70,14 @@ ESTILO = {500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'B
 
 
 # ---------- texto ----------
+_fontes = {}
+
+
 def largura(s, tam, peso=500, fam=CORPO):
-    f = R.font(f'{fam}, {ESTILO[peso]} 100px'.encode())      # a vírgula separa família e estilo
-    R.setfont(R.layout, f)
-    R.freefont(f)
-    R.settext(R.layout, s.encode(), -1)
-    w = R.I()
-    R.measure(R.layout, c.byref(w), None)
-    return w.value / 102400 * tam
+    chave = f"{fam.replace(' ', '')}-{ESTILO[peso]}.ttf"
+    if chave not in _fontes:
+        _fontes[chave] = ImageFont.truetype(str(AQUI / 'fontes' / chave), 1000, layout_engine=ImageFont.Layout.BASIC)  # mesma medida em todo sistema
+    return _fontes[chave].getlength(s) / 1000 * tam
 
 
 def num(v, casas=1):
@@ -164,9 +168,9 @@ def secao(n, x, y, s, cor=TINTA):
     T(x + 39, y, s.upper(), 26, 800, cor, fam=CAB)
 
 
-def etiqueta_h(x, y, h):
-    """Plaquinha H1, H2, H3. Devolve a largura usada."""
-    ret(x, y - 16.500, 31, 21, MARINHO, 4)
+def etiqueta_h(x, y, h, cor=MARINHO):
+    """Plaquinha H1, H2, H3 ou BR. Devolve a largura usada."""
+    ret(x, y - 16.500, 31, 21, cor, 4)
     o.append(f'<text x="{x + 15.5}" y="{y - .5}" font-family="{CORPO}" font-weight="700" font-size="17" fill="#fff" text-anchor="middle">{h}</text>')
     return 38
 
@@ -208,24 +212,29 @@ def topo(t):
     titulo(t, base)
     T(M, base + 34, t['sub'], 28, 600, AMARELO, fam=CAB)
     y, h = Y_FOTO, Y_FAIXA - Y_FOTO
-    x1, x2 = 532, 906                                                          # começo de cada foto
-    foto('familia-1945.jpg', x1, y, x2 - x1 - 5, h)
-    foto('mae-e-filho-2017.jpg', x2, y, W - x2, h, 'xMidYMin')
-    for x, s in [(x2 - 14, t['foto_antes']), (W - M, t['foto_hoje'])]:
+    l1, l2 = h * 1800 / 1189, h * 1400 / 1227                                  # largura das fotos inteiras, sem corte
+    x2 = W - M - l2
+    x1 = x2 - 6 - l1
+    foto('familia-1945.jpg', x1, y, l1, h)
+    foto('mae-e-filho-2017.jpg', x2, y, l2, h)
+    for x, yf, s in [(x2 - 15, y + h, t['foto_antes']), (W - M - 9, y + 35, t['foto_hoje'])]:
         w = largura(s, 17, 600)
-        ret(x - w - 7, y + h - 29, w + 14, 23, MARINHO, 3, 'fill-opacity=".78"')
-        T(x, y + h - 12, s, 17, 600, '#fff', 'end')
-    for x, v, s in [(x1 + 38, d.first[BRASIL]['TFR'], t['antes']), (x2, d.last[BRASIL]['TFR'], t['hoje'])]:
-        w = T(x, Y_CTX - 9, num(v), 58, 800, AMARELO, fam=CAB)
+        ret(x - w - 7, yf - 29, w + 14, 23, MARINHO, 3, 'fill-opacity=".78"')
+        T(x, yf - 12, s, 17, 600, '#fff', 'end')
+    for x, v, s in [(x1 + 18, d.first[BRASIL]['TFR'], t['antes']), (x2, d.last[BRASIL]['TFR'], t['hoje'])]:
+        w = T(x, Y_CTX - 9, num(v), 54, 800, AMARELO, fam=CAB)
         negrito = re.search(r'\*\*(.+?)\*\*', s)[1]
-        tam = min(19, 19 * 150 / largura(negrito, 19, 700))                    # a parte em negrito cabe em uma linha
-        yy = P(x + w + 10, Y_CTX - 33, 151, s, round(tam, 2), 500, 700, 1.15, cor='#fff')
+        larg = min(155, W - M - x - w - 8)
+        tam = min(19, 19 * (larg - 1) / largura(negrito, 19, 700))                    # a parte em negrito cabe em uma linha
+        yy = P(x + w + 8, Y_CTX - 33, larg, s, round(tam, 2), 500, 700, 1.15, cor='#fff')
         assert yy < Y_CTX - 6, f'legenda da foto com linhas demais: {s}'
     # a pergunta, com a borda curva por cima da foto
-    o.append(f'<path d="M0,{y} H{x1 + 30} C{x1 - 6},{y + 90} {x1 + 48},{y + 190} {x1 + 8},{Y_CTX} H0Z" fill="{AMARELO}"/>')
-    T(M, y + 37, t['rot_pergunta'].upper(), 23, 800, MARINHO, fam=CAB)
-    yy = P(M, y + 76, x1 - M - 14, t['pergunta'], 34, 700, 700, 1.1, cor=MARINHO)
-    P(M, yy + 38, x1 - M - 22, t['objetivo'], 18.3, linha=1.17, cor=MARINHO)
+    o.append(f'<path d="M0,{y} H{x1 + 8:.1f} C{x1 - 6:.1f},{y + 75} {x1 + 18:.1f},{y + 160} {x1 + 3:.1f},{Y_CTX} H0Z" fill="{AMARELO}"/>')
+    T(M, y + 33, t['rot_pergunta'].upper(), 23, 800, MARINHO, fam=CAB)
+    yy = P(M, y + 65, x1 - M - 14, t['pergunta'], 30, 700, 700, 1.1, cor=MARINHO)
+    yy = P(M, yy + 28, x1 - M - 22, t['objetivo'], 17.5, linha=1.15, cor=MARINHO)
+    yy = P(M, yy + 24, x1 - M - 22, t['importa'], 17.5, linha=1.15, cor=MARINHO)
+    assert yy < Y_CTX - 8, 'painel amarelo cheio'
 
 
 def contexto(t):
@@ -236,41 +245,58 @@ def contexto(t):
     yy = y + 54
     for n, s in enumerate(t['h'], 1):
         etiqueta_h(CE, yy, f'H{n}')
-        yy = P(CE + 40, yy, 296, s, 17.5, 600, linha=1.14) + 27
-    x2, larg = 432, 284
+        yy = P(CE + 40, yy, 232, s, 17.5, 600, linha=1.14) + 27
+    x2, larg = 364, 262
     yy = P(x2, y + 27, larg, t['por_que'], linha=1.17)
     P(x2, yy + 25, larg, t['por_que_h'], linha=1.17)
-    secao(2, CD, y, t['sec2'])
-    yy = P(CD, y + 27, LD, t['met_dados'], linha=1.17)
-    yy = P(CD, yy + 25, LD, t['met_grupos'], linha=1.17)
-    P(CD, yy + 25, LD, t['met_testes'], linha=1.17)
+    x3, l3 = 652, W - M - 652
+    secao(2, x3, y, t['sec2'])
+    yy = P(x3, y + 27, l3, t['met_dados'], linha=1.12)
+    yy = P(x3, yy + 24, l3, t['met_grupos'], linha=1.12)
+    yy = P(x3, yy + 24, l3, t['met_testes'], linha=1.12)
+    assert yy < Y_RES - 6, 'dados e método não cabem na faixa'
 
 
 def fig1(t, x, y, w):
-    """Mapa: 1º ano abaixo de 2,1. Azul = observado, laranja = projeção."""
-    titulo_fig(x, y, w, t['f1'], tam=24)
-    formas, h = mapa.caminhos(geo, x + 36, y + 11, w - 36, lat0=-54, lat1=77, minarea=.3)
-    for i, p in formas:
-        cor = next(k for lim, k in FAIXAS if (chegada[i] or 9999) <= lim) if i in chegada else SEM_DADO
-        o.append(f'<path d="{p}" fill="{cor}" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>')
-    contorno = next(p for i, p in formas if i == BRASIL)
-    o.append(f'<path d="{contorno}" fill="none" stroke="{TINTA}" stroke-width="2.4" stroke-linejoin="round"/>')
-    T(x + w * .43, y + h * .86, t['f1_br'], 18, 700, halo='#fff')
-    # legenda no Pacífico
-    yl = y + h - 122
-    T(x, yl, t['f1_rot'], 17, 700)
-    for (lim, k), s in zip(FAIXAS, t['f1_leg']):
-        yl += 20.500
-        ret(x, yl - 13, 20, 15, k)
-        T(x + 27, yl, s, 17)
-    return y + h + 11
+    """Dois mapas: o grupo de 1950 (cores das figuras 2 e 3) e o 1º ano abaixo de 2,1."""
+    titulo_fig(x, y, w, t['f1'], tam=23)
+    lm = (w - 24) / 2
+    n = {g: sum(v == g for v in grupo.values()) for g in GRUPOS}
+    classe = {i: next(k for k, (lim, _) in enumerate(FAIXAS) if (chegada[i] or 9999) <= lim) for i in chegada}
+    m = Counter(classe.values())
+    partes = [(lambda i: COR[GRUPOS.index(grupo[i])], [(COR[k], f"{t['grupos'][k]} ({n[GRUPOS[k]]})") for k in (2, 1, 0)], 1),
+              (lambda i: FAIXAS[classe[i]][1], [(FAIXAS[k][1], f"{s} ({m[k]})") for k, s in enumerate(t['f1_leg'])], 1)]
+    fim = 0
+    for q, (cor, leg, _) in enumerate(partes):
+        xx = x + q * (lm + 24)
+        T(xx, y + 23, t['f1_rot'][q], 17.5, 700)
+        def desenho(x0, larg):
+            fs, alt = mapa.caminhos(geo, x0, y + 29, larg, lat0=-54, lat1=77, minarea=.3)
+            xs = [float(v) for _, p in fs for v in re.findall(r'(-?[\d.]+)[ ,]-?[\d.]+', p)]
+            return fs, alt, min(xs), max(xs)
+        larg = 254 * 1.25
+        _, _, a, b = desenho(0, larg)
+        formas, h, a, b = desenho(xx + (lm - (b - a)) / 2 - a, larg)
+        assert b - a <= lm + 8, 'mapa mais largo que a coluna'
+        for i, p in formas:
+            o.append(f'<path d="{p}" fill="{cor(i) if i in chegada else SEM_DADO}" stroke="#fff" stroke-width=".5" stroke-linejoin="round"/>')
+        o.append(f'<path d="{next(p for i, p in formas if i == BRASIL)}" fill="none" stroke="{TINTA}" stroke-width="2" stroke-linejoin="round"/>')
+        yl = y + 29 + h + 16
+        for j, (k, s) in enumerate(leg):
+            lado = 130 if len(leg) == 4 and j == 1 else 0  # os dois períodos observados na mesma linha
+            yl -= 19.5 if lado else 0
+            ret(xx + lado, yl - 13, 18, 15, k)
+            T(xx + lado + 24, yl, s, 17, halo='#fff')
+            yl += 19.5
+        fim = max(fim, yl - 19.5)
+    return fim
 
 
 def fig2(t, x, y, w, h):
     """Mediana de cada grupo e o Brasil, ano a ano."""
     yt = titulo_fig(x, y, w, t['f2'], 'H1', 2)
     T(x, yt + 22, t['f2_y'], 17, 500, CINZA)
-    xa, xb, ya, yb, fim = x + 18, x + w, yt + 32, y + h - 42, 2050
+    xa, xb, ya, yb, fim = x + 40, x + w - 4, yt + 31, y + h - 40, 2050
     X, Y = (lambda a: xa + (a - 1950) / (fim - 1950) * (xb - xa)), (lambda v: yb - v / 7 * (yb - ya))
     ret(X(2023.5), ya, xb - X(2023.5), yb - ya, CLARO)
     for v in (0, 2, 4, 6):
@@ -283,23 +309,21 @@ def fig2(t, x, y, w, h):
         linha([(X(a), Y(mediana[g][a])) for a in range(2023, fim + 1)], cor, 3, 'stroke-dasharray="6 4"')
     for cor, esp in ((TINTA, 7), (AMARELO, 4)):
         linha([(X(a), Y(serie[BRASIL][a])) for a in range(1950, 2024)], cor, esp, 'stroke-linecap="round"')
-    for k in range(3):
-        yy = ya + 10 + 19 * k
-        reta(X(1999), yy, X(1999) + 22, yy, COR[2 - k], 4)
-        T(X(1999) + 28, yy + 6, t['grupos'][2 - k], 17, 600)
-    T(X(1980), Y(4.35), t['brasil'], 19, 700, halo='#fff')
-    T(xb - 5, yb - 6, t['projecao'], 17, 500, CINZA, 'end')
+    for k, a, v in ((2, 1992, 5.35), (1, 1951, 3.15), (0, 1951, .7)):
+        T(X(a), Y(v), t['grupos'][k], 17, 700, COR[k], halo='#fff')
+    T(X(1976), Y(4.3), t['brasil'], 19, 700, halo='#fff')
+    T(xb - 5, ya + 17, t['projecao'], 17, 500, CINZA, 'end')
     P(x, yb + 40, w, t['f2_nota'], 17)
 
 
 def fig3(t, x, y, w, h):
     """Quanto de cada grupo já ficou abaixo de 2,1, ano a ano."""
-    titulo_fig(x, y, w, t['f3'], 'H2', 3, 24)
-    T(x, y + 23, t['f3_y'], 17, 500, CINZA)
-    xa, xb, ya, yb = x + 40, x + w - 4, y + 36, y + h - 20
+    titulo_fig(x, y, w, t['f3'], 'H2', 3, 21.8)
+    T(x, y + 21, t['f3_y'], 17, 500, CINZA)
+    xa, xb, ya, yb = x + 40, x + w - 4, y + 32, y + h - 40
     X, Y = (lambda a: xa + (a - 1950) / 150 * (xb - xa)), (lambda v: yb - v / 100 * (yb - ya))
     ret(X(2023.5), ya, xb - X(2023.5), yb - ya, CLARO)
-    T(X(2025), yb - 7, t['projecao'], 17, 500, CINZA)
+    T(X(2024), yb - 7, t['projecao'], 17, 500, PROJ)
     for v in (0, 50, 100):
         reta(xa, Y(v), xb, Y(v), CINZA if v == 0 else GRADE, 1)
         T(xa - 6, Y(v) + 6, str(v), 17, 500, CINZA, 'end')
@@ -317,53 +341,35 @@ def fig3(t, x, y, w, h):
         linha(pts, cor, 4.2)
         curvas.append(len(ids))
     anos = [res['h2']['grupos'][g]['metade_ate'] for g in GRUPOS]
-    reta(X(anos[0]) + 8, Y(50), X(anos[2]) - 14, Y(50), TINTA, 2)
-    o.append(f'<path d="M{X(anos[2]) - 18:.1f},{Y(50) - 5.5:.1f}l11,5.500l-11,5.500Z" fill="{TINTA}"/>')
     for a, cor in zip(anos, COR):
         ponto(X(a), Y(50), 7, cor, '#fff', 2)
-    T(X(anos[0]) + 4, Y(50) + 23, str(anos[0]), 19, 700, halo='#fff')
-    T(X(anos[1]) + 6, Y(50) + 23, str(anos[1]), 19, 700, halo='#fff')
-    T(X(anos[2]) + 6, Y(50) + 23, str(anos[2]), 19, 700, halo=CLARO)
-    T(X(2012.5), Y(50) + 20, t['f3_dif'], 22, 800, anc='middle', fam=CAB)
-    for k, (px, py) in enumerate([(xa + 3, Y(90)), (X(2010), Y(63)), (X(2060), Y(29))]):
-        n = t['f3_n'].format(res['h2']['grupos'][GRUPOS[k]]['n'])
-        if k == 1:
-            P(px, py, 300, f"**{t['grupos'][k]}:** {n}", 18)
-        else:
-            yy = P(px, py, 200 if k else 108, f"**{t['grupos'][k]}:**", 18, linha=1.05)
-            T(px, yy + 18.5, n, 17)
+    T(X(anos[0]) + 4, Y(50) + 22, str(anos[0]), 18, 700, halo='#fff')
+    T(X(anos[1]) + 4, Y(50) + 22, str(anos[1]), 18, 700, halo='#fff')
+    T(X(anos[2]), Y(50) + 22, str(anos[2]), 18, 700, anc='middle', halo=CLARO)
+    P(x, yb + 40, w, t['f3_leia'], 17)
+    n = [res['h2']['grupos'][g]['n'] for g in GRUPOS]
+    for q, s in enumerate([*t['grupos'][0].split(), f'({n[0]})']):
+        T(xa + 3, Y(100) + 17 + 17.5 * q, s, 17, 700, COR[0], halo='#fff')
+    T(X(2024), Y(66), f"{t['grupos'][1]} ({n[1]})", 17, 700, COR[1])
+    T(xb - 6, yb - 25, f"{t['grupos'][2]} ({n[2]})", 17, 700, COR[2], 'end')
     T(xb - 6, yb - 7, t['f3_fora'], 17, 500, CINZA, 'end')
 
 
 def fig4(t, x, y, w):
-    """Razões de risco do modelo de Cox."""
-    titulo_fig(x, y, w, t['f4'], 'H3', 4, 24)
-    esp = largura('a a', 17) - largura('aa', 17)
-    for k, xx, larg in (('tfr', x, w - 350), ('lex', x + w - 338, 338)):  # a frase do segundo quadro é mais longa
-        ret(xx, y + 9, larg, 84, FUNDO, 6)
-        n = T(xx + 8, y + 45, '×' + num(res['h3'][k]['hr']), 42, 800, COR[2] if k == 'tfr' else COR[0], fam=CAB)
-        # as duas primeiras linhas ficam ao lado do número; as outras usam a largura toda
-        linhas, usado, forte = [[]], 0, False
-        for p in re.split(r'(\*\*| +)', t['f4_' + k]):
-            if p == '**':
-                forte = not forte
-            elif p.strip(' '):
-                lp = largura(p, 17, 700 if forte else 500)
-                if linhas[-1] and usado + esp + lp > (larg - 16 if len(linhas) > 2 else larg - n - 23):
-                    linhas.append([])
-                    usado = 0
-                usado += lp + (esp if linhas[-1] else 0)
-                linhas[-1].append((p, forte))
-        assert len(linhas) <= 4, t['f4_' + k]
-        for i, lin in enumerate(linhas):
-            partes = [(b, ' '.join(p for p, _ in g)) for b, g in itertools.groupby(lin, key=lambda q: q[1])]
-            s = ' '.join(f'**{p}**' if b else p for b, p in partes)
-            P(xx + 8 + (n + 9 if i < 2 else 0), y + 27 + i * 19.2, larg, s, 17)
+    """Razões de risco do modelo de Cox, uma embaixo da outra."""
+    yy = titulo_fig(x, y, w, t['f4'], 'H3', 4, 23) + 10
+    for k in ('tfr', 'lex'):
+        ret(x, yy, w, 65, FUNDO, 6)
+        n = T(x + 8, yy + 50, '×' + num(res['h3'][k]['hr']), 48, 800, COR[2] if k == 'tfr' else COR[0], fam=CAB)
+        fim = P(x + 98, yy + 19, w - 102, t['f4_' + k], 17, linha=1.13)
+        assert fim < yy + 62, f'fig. 4 com linhas demais: {k}'
+        yy += 69
+    return P(x, yy + 13, w, t['f4_nota'], 17, linha=1.1, cor=CINZA)
 
 
 def fig5(t, x, y, w, h):
     """O Brasil e os 20 mais parecidos: ano da chegada de cada um."""
-    yt = titulo_fig(x, y, w, t['f5'], tam=22.5)
+    yt = P(x, y, w, t['f5'], 22.5, 700, 700, 1.08, CAB, recuo=etiqueta_h(x, y - 1, 'BR', VERDE_BR))
     lista = sorted([dict(id=BRASIL, ano=chegada[BRASIL]), *vizinhos], key=lambda v: (v['ano'] or 9999, v['id'] != BRASIL))
     T(x, yt + 21, t['f5_sub'], 17, 500, CINZA)
     y0, y1 = yt + 30, y + h
@@ -402,7 +408,7 @@ def conclusao(t):
     ret(0, y, W, H - y, MARINHO, 0, 'fill-opacity=".8"')
     secao(4, CE, y + 37, t['sec4'], '#fff')
     T(CE + 39 + largura(t['sec4'].upper(), 26, 800, CAB) + 16, y + 38, t['fim'], 36, 800, AMARELO, fam=CAB)
-    for x, larg, s in [(CE, 420, t['fim_texto']), (510, 318, t['limites']), (856, W - M - 856, t['proximo'])]:
+    for x, larg, s in [(CE, 358, t['fim_texto']), (442, 388, t['limites']), (854, W - M - 854, t['proximo'])]:
         P(x, y + 66, larg, s, 17.8, linha=1.15, cor='#fff')
     # referências presas ao pé da folha
     marca = len(o), len(caixas)
@@ -430,10 +436,10 @@ def desenha(lg):
     lingua = lg
     o.clear(), caixas.clear()
     h2, h3 = res['h2'], res['h3']
-    m1, _, m3 = (h2['grupos'][g]['metade_ate'] for g in GRUPOS)
+    m1, m2, m3 = (h2['grupos'][g]['metade_ate'] for g in GRUPOS)
     n = dict(paises=len(serie), caiu=res['h1']['caiu'], m50=num(res['h1']['mediana_1950']), m23=num(res['h1']['mediana_2023']), br=chegada[BRASIL],
              ate2023=sum((a or 9999) <= 2023 for a in chegada.values()), chegadas=h2['chegadas'], projetadas=h2['projetadas'],
-             ja=len(res['ja_abaixo_em_1950']), dif=m3 - m1, m1=m1, m3=m3, africa=chegada[710], dp_tfr=num(res['h3_dp']['tfr']), dp_lex=num(res['h3_dp']['lex']),
+             ja=len(res['ja_abaixo_em_1950']), dif=m3 - m1, nunca=sum(a is None for a in chegada.values()), m1=m1, m2=m2, m3=m3, africa=chegada[710], dp_tfr=num(res['h3_dp']['tfr']), dp_lex=num(res['h3_dp']['lex']),
              hr_tfr_a=num(h3['tfr']['ic'][0], 2), hr_tfr_b=num(h3['tfr']['ic'][1], 2), hr_lex_a=num(h3['lex']['ic'][0], 2), hr_lex_b=num(h3['lex']['ic'][1], 2))
     pre = lambda v: v if not isinstance(v, str) or '{}' in v else v.format(**n)
     t = {k: [pre(i) for i in v] if isinstance(v, list) else pre(v) for k, v in getattr(textos, lg.upper()).items()}
@@ -442,48 +448,63 @@ def desenha(lg):
     ret(0, 0, W, H, '#fff')
     topo(t)
     contexto(t)
-    y = Y_RES + 34
+    y = Y_RES + 32
     secao(3, CE, y, t['sec3'])
-    y1 = fig1(t, CE, y + 30, LE)
-    fig3(t, CE, y1 + 24, LE, 206)
-    fig4(t, CE, y1 + 24 + 206 + 31, LE)
-    fig2(t, CD, y, LD, 220)
-    fig5(t, CD, y + 220 + 30, LD, Y_FIM - 10 - (y + 250))
+    y1 = fig1(t, CE, y + 29, LE) + 29
+    alto = (Y_FIM - 8 - y1 - 28) / 2 + 2
+    # título da Fig. 2 em uma linha: os 25 que sobram viram respiro entre as figuras
+    y1b, alto2 = y1 + 12, alto - 24
+    fig2(t, CE, y1b, LE, alto2)
+    fig3(t, CE, y1 + alto + 28, LE, alto - 4)
+    fim4 = fig4(t, CD, y, LD)
+    y4 = fim4 + 40
+    fig5(t, CD, y4, LD, Y_FIM - 6 - y4)
     conclusao(t)
     o.append('</svg>')
     return ''.join(o)
 
 
+def navegador():
+    """Caminho do Edge, Chrome ou Chromium deste computador."""
+    nomes = ['msedge', 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'chrome']
+    pastas = [os.environ.get(v, '') for v in ('ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA')]
+    fixos = [Path(p) / c for p in pastas if p for c in ('Microsoft/Edge/Application/msedge.exe', 'Google/Chrome/Application/chrome.exe')]
+    fixos += [Path('/Applications') / c for c in ('Google Chrome.app/Contents/MacOS/Google Chrome', 'Microsoft Edge.app/Contents/MacOS/Microsoft Edge')]
+    achado = os.environ.get('NAVEGADOR') or next((str(c) for c in fixos if c.exists()), None) or next(filter(None, map(shutil.which, nomes)), None)
+    assert achado, 'instale o Edge, o Chrome ou o Chromium, ou informe o caminho em NAVEGADOR'
+    return achado
+
+
 def exporta(destino, svg):
-    """SVG, PDF vetorial (com as fotos em JPEG) e PNG de conferência."""
-    dado = svg.encode()
-    destino.with_suffix('.svg').write_bytes(dado)
-    novo = R.bind(R.rsvg, 'rsvg_handle_new_with_flags', R.P, R.I)
-    escreve = R.bind(R.rsvg, 'rsvg_handle_write', R.I, R.P, R.S, c.c_size_t, R.P)
-    fecha = R.bind(R.rsvg, 'rsvg_handle_close', R.I, R.P, R.P)
-    h = novo(3)                                                # aceita SVG grande e guarda o JPEG original das fotos
-    assert h and escreve(h, dado, len(dado), None) and fecha(h, None)
-    for tipo in ('pdf', 'png'):
-        arq = destino.with_suffix('.' + tipo)
-        w, alt = (594 * 72 / 25.4, 841 * 72 / 25.4) if tipo == 'pdf' else (W, H)
-        sup = R.pdf(str(arq).encode(), w, alt) if tipo == 'pdf' else R.bitmap(0, w, alt)
-        if tipo == 'pdf':
-            R.bind(R.cairo, 'cairo_pdf_surface_restrict_to_version', None, R.P, R.I)(sup, 0)
-        ctx = R.context(sup)
-        assert R.draw(h, ctx, (R.D * 4)(0, 0, w, alt), None)
-        R.destroy(ctx)
-        if tipo == 'png':
-            assert R.png(sup, str(arq).encode()) == 0
-        R.finish(sup)
-        assert R.status(sup) == 0
-        R.release(sup)
+    """SVG, PDF vetorial em A1 e PNG de conferência, feitos com o navegador."""
+    destino.with_suffix('.svg').write_text(svg, encoding='utf-8', newline='\n')
+    faces = ''.join(f"@font-face{{font-family:'{f}';font-weight:{p};src:url('{(AQUI / 'fontes' / (f.replace(' ', '') + '-' + n + '.ttf')).as_uri()}')}}"
+                    for f in (CORPO, CAB) for p, n in ESTILO.items() if (AQUI / 'fontes' / f"{f.replace(' ', '')}-{n}.ttf").exists())
+    programa = [navegador(), '--headless', '--disable-gpu']
+    if hasattr(os, 'geteuid') and os.geteuid() == 0:            # no Colab o navegador roda como administrador
+        programa.append('--no-sandbox')
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        for tipo in ('pdf', 'png'):
+            w, h = ('595mm', '841mm') if tipo == 'pdf' else (f'{W}px', f'{H}px')
+            corpo = svg.replace('width="594mm" height="841mm"', f'width="{w}" height="{h}" preserveAspectRatio="none"', 1)
+            pag = Path(tmp) / f'{tipo}.html'
+            pag.write_text(f'<!doctype html><meta charset="utf-8"><title>{destino.name}</title><style>{faces}@page{{size:594mm 841mm;margin:0}}html,body{{margin:0}}svg{{display:block}}body{{width:{'594.2mm' if tipo == 'pdf' else w};height:{h};overflow:hidden}}</style>{corpo}', encoding='utf-8')
+            arq = destino.with_suffix('.' + tipo)
+            arq.unlink(missing_ok=True)
+            acao = [f'--print-to-pdf={arq}', '--no-pdf-header-footer'] if tipo == 'pdf' else [f'--screenshot={arq}', f'--window-size={W},{H}', '--force-device-scale-factor=2']
+            subprocess.run([*programa, '--allow-file-access-from-files', f'--user-data-dir={tmp}/edge', '--virtual-time-budget=5000', *acao, pag.as_uri()], check=True, capture_output=True, timeout=90)
+            for _ in range(40):
+                if arq.exists() and arq.stat().st_size:
+                    break
+                time.sleep(.25)
     pdf = destino.with_suffix('.pdf').read_bytes()
     assert len(pdf) < 10_000_000 and len(re.findall(rb'/Type /Page\b', pdf)) == 1, len(pdf)
-    R.unref(h)
 
 
 if __name__ == '__main__':
     for lg, nome in [('pt', 'a-familia-encolheu'), ('en', 'the-family-shrank')]:
+        if len(sys.argv) > 1 and lg not in sys.argv[1:]:                # gerar.py pt  ou  gerar.py en
+            continue
         svg = desenha(lg)
         for erro in confere_layout():
             print(lg, '·', erro)
